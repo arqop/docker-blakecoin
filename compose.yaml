@@ -1,0 +1,36 @@
+services:
+  blakecoin:
+    image: ghcr.io/arqop/blakecoin:v0.25.2
+    platform: linux/amd64
+    user: "1000:1000"
+    restart: unless-stopped
+    stop_grace_period: 2m
+    ports:
+      - "8773:8773/tcp"
+    volumes:
+      - type: bind
+        source: ./blakecoin-data
+        target: /home/blakecoin/.blakecoin
+        bind:
+          create_host_path: false
+    environment:
+      BLC_RPC_BIND: 10.240.48.2
+      BLC_RPC_ALLOW_IP: 10.240.48.0/24
+    healthcheck:
+      test: ["CMD", "blakecoin-cli", "getblockcount"]
+      interval: 30s
+      timeout: 10s
+      retries: 8
+      start_period: 2m
+    networks:
+      blakecoin_rpc_backend:
+        ipv4_address: 10.240.48.2
+    logging:
+      driver: local
+
+networks:
+  blakecoin_rpc_backend:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "10.240.48.0/24"
